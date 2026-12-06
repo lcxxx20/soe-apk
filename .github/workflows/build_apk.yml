@@ -10,15 +10,10 @@ permissions:
 
 jobs:
   build-android-apk:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
-      - name: Set up Python 3.10
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.10"
 
       - name: Set up JDK 17
         uses: actions/setup-java@v5
@@ -26,64 +21,33 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Install system dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            build-essential git zip unzip autoconf automake libtool pkg-config \
-            zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake \
-            libffi-dev libssl-dev patch ccache lld
-
-      - name: Install Buildozer and Cython
-        run: |
-          python -m pip install --upgrade pip wheel
-          python -m pip install "setuptools<70" "cython>=3.0.0,<3.1" "git+https://github.com/kivy/buildozer.git@master"
-
-      - name: Cache Buildozer SDK/NDK
-        uses: actions/cache@v4
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
         with:
-          path: ~/.buildozer
-          key: buildozer-sdk-${{ runner.os }}-${{ hashFiles('buildozer.spec') }}
-          restore-keys: |
-            buildozer-sdk-${{ runner.os }}-
+          gradle-version: "8.7"
 
-      - name: Prepare preinstalled Android SDK (API 33)
-        run: |
-          SDK_DIR="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          echo "Using Android SDK at: $SDK_DIR"
-          SDKMAN="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
-          sudo ln -sfn "$SDK_DIR/cmdline-tools/latest" "$SDK_DIR/tools"
-          yes | "$SDKMAN" --sdk_root="$SDK_DIR" --licenses >/dev/null || true
-          "$SDKMAN" --sdk_root="$SDK_DIR" "platform-tools" "platforms;android-33" "build-tools;33.0.2"
-          python - <<'PY'
-          import os
-          sdk_dir = os.environ.get("ANDROID_HOME") or "/usr/local/lib/android/sdk"
-          with open("buildozer.spec", "r", encoding="utf-8") as f:
-              text = f.read()
-          insert = f"\nandroid.sdk_path = {sdk_dir}\nandroid.skip_update = True\n"
-          text = text.replace("[buildozer]", insert + "\n[buildozer]", 1)
-          with open("buildozer.spec", "w", encoding="utf-8") as f:
-              f.write(text)
-          PY
-
-      - name: Build APK with Buildozer
+      - name: Build Android APK
+        working-directory: android_app
         run: |
           set -o pipefail
-          buildozer -v android debug 2>&1 | tee buildozer.log
+          gradle assembleDebug --no-daemon --stacktrace 2>&1 | tee gradle_build.log
+          cp app/build/outputs/apk/debug/app-debug.apk soe-recruitment-v1.0.0.apk
+          ls -lh soe-recruitment-v1.0.0.apk
 
       - name: Surface failure summary
         if: failure()
+        working-directory: android_app
         run: |
-          if [ -f buildozer.log ]; then
-            ERR=$(tr '\r' '\n' < buildozer.log | grep -v '^[[:space:]]*$' | tail -n 25 | tr '\n' ' ' | sed 's/  */ /g' | tail -c 1400)
-            echo "::error::Buildozer tail: ${ERR}"
+          if [ -f gradle_build.log ]; then
+            ERR=$(tr '\r' '\n' < gradle_build.log | grep -E 'FAILURE:|> |error:' | head -n 15 | tr '\n' ' ' | sed 's/  */ /g' | cut -c1-1400)
+            echo "::error::Gradle error: ${ERR}"
           fi
 
       - name: Upload compiled APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: soe-recruitment-android-apk
-          path: bin/*.apk
+          path: android_app/soe-recruitment-v1.0.0.apk
           if-no-files-found: error
 
       - name: Publish APK to GitHub Release
@@ -91,6 +55,6 @@ jobs:
         with:
           tag_name: v1.0.0-build.${{ github.run_number }}
           name: 国企官网招聘通 APK (Build #${{ github.run_number }})
-          body: 自动编译生成的 Android 64位 (arm64-v8a) 安装包，点击下方 `.apk` 文件即可直接下载安装到安卓手机。
-          files: bin/*.apk
+          body: 原生 Android 版安装包（支持 Android 7.0+，原生中文界面，完整内置91家陕西及全国央国企官网与18家企业口碑库）。点击下方 `.apk` 文件即可直接下载安装到手机。
+          files: android_app/soe-recruitment-v1.0.0.apk
           make_latest: true
