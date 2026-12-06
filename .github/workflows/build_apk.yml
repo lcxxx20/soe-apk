@@ -37,7 +37,7 @@ jobs:
       - name: Install Buildozer and Cython
         run: |
           python -m pip install --upgrade pip wheel
-          python -m pip install "setuptools<70" cython==0.29.36 "git+https://github.com/kivy/buildozer.git@master"
+          python -m pip install "setuptools<70" "cython>=3.0.0,<3.1" "git+https://github.com/kivy/buildozer.git@master"
 
       - name: Cache Buildozer SDK/NDK
         uses: actions/cache@v4
@@ -52,6 +52,7 @@ jobs:
           SDK_DIR="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           echo "Using Android SDK at: $SDK_DIR"
           SDKMAN="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
+          sudo ln -sfn "$SDK_DIR/cmdline-tools/latest" "$SDK_DIR/tools"
           yes | "$SDKMAN" --sdk_root="$SDK_DIR" --licenses >/dev/null || true
           "$SDKMAN" --sdk_root="$SDK_DIR" "platform-tools" "platforms;android-33" "build-tools;33.0.2"
           python - <<'PY'
