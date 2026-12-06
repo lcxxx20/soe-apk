@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:text="功能一：新增国企官网直连 | 功能二：追加民间/员工口碑记录"
+            android:textColor="@color/text_secondary"
+            android:textSize="12sp" />
+
+        <EditText
+            android:id="@+id/etCustomCompany"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:hint="国企名称（如：榆林能源集团 / 宝钛集团）"
+            android:inputType="text"
+            android:singleLine="true"
+            android:textSize="14sp" />
+
+        <EditText
+            android:id="@+id/etCustomRegion"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:hint="所属地区（如：陕西榆林 / 陕西宝鸡）"
+            android:inputType="text"
+            android:singleLine="true"
+            android:text="陕西"
+            android:textSize="14sp" />
+
+        <EditText
+            android:id="@+id/etCustomUrl"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:hint="若添加官网监控：输入官网招聘页 URL (https://...)"
+            android:inputType="textUri"
+            android:singleLine="true"
+            android:textSize="14sp" />
+
+        <EditText
+            android:id="@+id/etCustomNote"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="top|start"
+            android:hint="若记录企业评价：输入薪资待遇/面试体验/员工评价..."
+            android:inputType="textMultiLine"
+            android:minLines="3"
+            android:textSize="14sp" />
+    </LinearLayout>
+</ScrollView>
