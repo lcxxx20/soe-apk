@@ -47,6 +47,24 @@ jobs:
           restore-keys: |
             buildozer-sdk-${{ runner.os }}-
 
+      - name: Prepare preinstalled Android SDK (API 33)
+        run: |
+          SDK_DIR="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "Using Android SDK at: $SDK_DIR"
+          SDKMAN="$SDK_DIR/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMAN" --sdk_root="$SDK_DIR" --licenses >/dev/null || true
+          "$SDKMAN" --sdk_root="$SDK_DIR" "platform-tools" "platforms;android-33" "build-tools;33.0.2"
+          python - <<'PY'
+          import os
+          sdk_dir = os.environ.get("ANDROID_HOME") or "/usr/local/lib/android/sdk"
+          with open("buildozer.spec", "r", encoding="utf-8") as f:
+              text = f.read()
+          insert = f"\nandroid.sdk_path = {sdk_dir}\nandroid.skip_update = True\n"
+          text = text.replace("[buildozer]", insert + "\n[buildozer]", 1)
+          with open("buildozer.spec", "w", encoding="utf-8") as f:
+              f.write(text)
+          PY
+
       - name: Build APK with Buildozer
         run: |
           set -o pipefail
@@ -56,7 +74,7 @@ jobs:
         if: failure()
         run: |
           if [ -f buildozer.log ]; then
-            ERR=$(tail -n 18 buildozer.log | tr '\n' ' ' | sed 's/  */ /g' | tail -c 1200)
+            ERR=$(tr '\r' '\n' < buildozer.log | grep -v '^[[:space:]]*$' | tail -n 25 | tr '\n' ' ' | sed 's/  */ /g' | tail -c 1400)
             echo "::error::Buildozer tail: ${ERR}"
           fi
 
