@@ -293,7 +293,7 @@ public class SOERecruitmentScraper {
 
     private static String extractCompanyFromTitle(String title, String fallback) {
         String cleaned = title.trim()
-                .replaceAll("^[\[【(（].*?[\]】)）]\\s*", "")
+                .replaceAll("^[\\[【(（].*?[\\]】)）]\\s*", "")
                 .replaceAll("^20\\d{2}(?:年|年度|届)?", "")
                 .trim();
         Matcher m = COMPANY_PREFIX_PATTERN.matcher(cleaned);
