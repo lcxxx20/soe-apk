@@ -15,12 +15,50 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Build APK with Buildozer
-        uses: ArtemSBulgakov/buildozer-action@v1
-        id: buildozer
+      - name: Set up Python 3.10
+        uses: actions/setup-python@v5
         with:
-          command: buildozer android debug
-          buildozer_version: stable
+          python-version: "3.10"
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential git zip unzip autoconf automake libtool pkg-config \
+            zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake \
+            libffi-dev libssl-dev patch ccache lld
+
+      - name: Install Buildozer and Cython
+        run: |
+          python -m pip install --upgrade pip wheel
+          python -m pip install "setuptools<70" cython==0.29.36 buildozer
+
+      - name: Cache Buildozer SDK/NDK
+        uses: actions/cache@v4
+        with:
+          path: ~/.buildozer
+          key: buildozer-sdk-${{ runner.os }}-${{ hashFiles('buildozer.spec') }}
+          restore-keys: |
+            buildozer-sdk-${{ runner.os }}-
+
+      - name: Build APK with Buildozer
+        run: |
+          set -o pipefail
+          yes | buildozer -v android debug 2>&1 | tee buildozer.log
+
+      - name: Surface failure summary
+        if: failure()
+        run: |
+          if [ -f buildozer.log ]; then
+            ERR=$(tail -n 35 buildozer.log | tr '\n' ' ' | sed 's/  */ /g' | cut -c1-1200)
+            echo "::error::Buildozer tail: ${ERR}"
+          fi
 
       - name: Upload compiled APK artifact
         uses: actions/upload-artifact@v4
