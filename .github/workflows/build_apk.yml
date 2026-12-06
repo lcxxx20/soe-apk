@@ -5,6 +5,9 @@ on:
     branches: [ "main", "master" ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-android-apk:
     runs-on: ubuntu-22.04
@@ -25,3 +28,12 @@ jobs:
           name: soe-recruitment-android-apk
           path: bin/*.apk
           if-no-files-found: error
+
+      - name: Publish APK to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0-build.${{ github.run_number }}
+          name: 国企官网招聘通 APK (Build #${{ github.run_number }})
+          body: 自动编译生成的 Android 64位 (arm64-v8a) 安装包，点击下方 `.apk` 文件即可直接下载安装到安卓手机。
+          files: bin/*.apk
+          make_latest: true
